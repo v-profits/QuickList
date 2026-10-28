@@ -132,4 +132,15 @@
     <string name="paste_count">Найдено записей: %1$d</string>
     <string name="edit_list">Изменить список</string>
     <string name="list_icon">Значок</string>
+    <string name="rate_title">Нравится «Быстрый список»?</string>
+    <string name="rate_message">Поставьте оценку приложению. Это поможет сделать его лучше.</string>
+    <string name="rate_confirm">Оценить</string>
+    <string name="rate_later">Не сейчас</string>
+    <string name="mail_subject">Отзыв о приложении «Быстрый список» (%1$d★)</string>
+    <string name="mail_intro">Что можно улучшить?</string>
+    <string name="no_mail_app">Не найдено приложение для почты</string>
+    <string name="no_store_app">Не удалось открыть RuStore</string>
+    <string name="no_browser_app">Не найден браузер</string>
+    <string name="privacy_policy">Политика конфиденциальности</string>
+    <string name="privacy_not_set">Ссылка на политику конфиденциальности пока не задана</string>
 </resources>

@@ -29,7 +29,7 @@
 
 ## Структура
 ```
-app/src/main/java/com/quicklist/app/
+app/src/main/java/com/semenenko/quicklist/
   MainActivity.kt, QuickListApp.kt
   data/      сущности Room, DAO, Repository (в т.ч. бэкап), Prefs, Category
   util/      QuickParser (умный ввод), сортировка и форматирование

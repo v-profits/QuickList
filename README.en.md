@@ -29,7 +29,7 @@ Simple shopping & to-do lists with a home-screen widget. No account, no internet
 
 ## Structure
 ```
-app/src/main/java/com/quicklist/app/
+app/src/main/java/com/semenenko/quicklist/
   MainActivity.kt, QuickListApp.kt
   data/      Room entities, DAOs, Repository (incl. backup), Prefs, Category
   util/      QuickParser (smart input), sorting & formatting

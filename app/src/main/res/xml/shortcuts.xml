@@ -9,8 +9,8 @@
         <intent
             android:action="android.intent.action.VIEW"
             android:data="quicklist://new/0"
-            android:targetClass="com.quicklist.app.MainActivity"
-            android:targetPackage="com.quicklist.app" />
+            android:targetClass="com.semenenko.quicklist.MainActivity"
+            android:targetPackage="com.semenenko.quicklist" />
     </shortcut>
     <shortcut
         android:shortcutId="add_todo"
@@ -21,7 +21,7 @@
         <intent
             android:action="android.intent.action.VIEW"
             android:data="quicklist://new/1"
-            android:targetClass="com.quicklist.app.MainActivity"
-            android:targetPackage="com.quicklist.app" />
+            android:targetClass="com.semenenko.quicklist.MainActivity"
+            android:targetPackage="com.semenenko.quicklist" />
     </shortcut>
 </shortcuts>

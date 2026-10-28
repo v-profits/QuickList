@@ -140,4 +140,15 @@
     <string name="paste_count">Items found: %1$d</string>
     <string name="edit_list">Edit list</string>
     <string name="list_icon">Icon</string>
+    <string name="rate_title">Enjoying QuickList?</string>
+    <string name="rate_message">Rate the app. It helps us make it better.</string>
+    <string name="rate_confirm">Rate</string>
+    <string name="rate_later">Not now</string>
+    <string name="mail_subject">QuickList feedback (%1$d★)</string>
+    <string name="mail_intro">What could be improved?</string>
+    <string name="no_mail_app">No email app found</string>
+    <string name="no_store_app">Couldn\'t open RuStore</string>
+    <string name="no_browser_app">No browser found</string>
+    <string name="privacy_policy">Privacy policy</string>
+    <string name="privacy_not_set">The privacy policy link is not set yet</string>
 </resources>

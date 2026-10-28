@@ -6,11 +6,11 @@ plugins {
 }
 
 android {
-    namespace = "com.quicklist.app"
+    namespace = "com.semenenko.quicklist"
     compileSdk = 34
 
     defaultConfig {
-        applicationId = "com.quicklist.app"
+        applicationId = "com.semenenko.quicklist"
         minSdk = 26
         targetSdk = 34
         versionCode = 1
