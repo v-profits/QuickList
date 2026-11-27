@@ -20,10 +20,6 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("auto_keyboard", true)
         set(v) = sp.edit { putBoolean("auto_keyboard", v) }
 
-    var muteVoiceBeep: Boolean
-        get() = sp.getBoolean("mute_beep", true)
-        set(v) = sp.edit { putBoolean("mute_beep", v) }
-
     var openCount: Int
         get() = sp.getInt("open_count", 0)
         set(v) = sp.edit { putInt("open_count", v) }

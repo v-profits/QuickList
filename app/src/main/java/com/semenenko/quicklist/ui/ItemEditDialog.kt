@@ -57,7 +57,6 @@ import java.util.Calendar
 fun ItemEditDialog(
     item: ItemEntity,
     isShopping: Boolean,
-    muteBeep: () -> Boolean,
     onDismiss: () -> Unit,
     onSave: (ItemEntity) -> Unit,
     onDelete: () -> Unit
@@ -126,7 +125,7 @@ fun ItemEditDialog(
                     value = title, onValueChange = { title = it },
                     label = { Text(stringResource(R.string.field_title)) },
                     trailingIcon = {
-                        VoiceFieldActions(text = title, onTextChange = { title = it }, muteBeep = muteBeep)
+                        VoiceFieldActions(text = title, onTextChange = { title = it })
                     },
                     modifier = Modifier.fillMaxWidth(),
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences)
@@ -137,7 +136,7 @@ fun ItemEditDialog(
                             value = quantity, onValueChange = { quantity = it },
                             label = { Text(stringResource(R.string.field_quantity)) },
                             trailingIcon = {
-                                VoiceFieldActions(text = quantity, onTextChange = { quantity = it }, muteBeep = muteBeep)
+                                VoiceFieldActions(text = quantity, onTextChange = { quantity = it })
                             },
                             singleLine = true, modifier = Modifier.fillMaxWidth()
                         )
@@ -147,7 +146,7 @@ fun ItemEditDialog(
                             trailingIcon = {
                                 VoiceFieldActions(
                                     text = price, onTextChange = { price = it },
-                                    muteBeep = muteBeep, showMic = false
+                                    showMic = false
                                 )
                             },
                             singleLine = true, modifier = Modifier.fillMaxWidth(),
@@ -165,7 +164,7 @@ fun ItemEditDialog(
                     value = note, onValueChange = { note = it },
                     label = { Text(stringResource(R.string.field_note)) },
                     trailingIcon = {
-                        VoiceFieldActions(text = note, onTextChange = { note = it }, muteBeep = muteBeep)
+                        VoiceFieldActions(text = note, onTextChange = { note = it })
                     },
                     modifier = Modifier.fillMaxWidth(), maxLines = 3,
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences)

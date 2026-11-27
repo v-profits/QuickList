@@ -105,7 +105,6 @@ fun HomeScreen(
             val ls = lists
             if (!ls.isNullOrEmpty()) {
                 QuickAddBar(
-                    muteBeep = { vm.muteVoiceBeep },
                     lists = ls,
                     selectedId = vm.lastListId,
                     onSelect = { vm.setLast(it) },
@@ -165,7 +164,6 @@ fun HomeScreen(
 
     if (showNew) {
         NewListDialog(
-            muteBeep = { vm.muteVoiceBeep },
             onCreate = { name, type, icon ->
                 showNew = false
                 vm.createList(name, type, icon) { id -> onOpenList(id, true) }
@@ -178,7 +176,6 @@ fun HomeScreen(
             initialName = l.name,
             initialIcon = l.icon,
             type = l.type,
-            muteBeep = { vm.muteVoiceBeep },
             onConfirm = { name, icon ->
                 vm.updateList(l.copy(name = name.trim(), icon = icon))
                 renaming = null
@@ -263,8 +260,7 @@ private fun QuickAddBar(
     lists: List<ListSummary>,
     selectedId: Long,
     onSelect: (Long) -> Unit,
-    onAdd: (Long, String) -> Unit,
-    muteBeep: () -> Boolean
+    onAdd: (Long, String) -> Unit
 ) {
     var text by rememberSaveable { mutableStateOf("") }
     var menu by remember { mutableStateOf(false) }
@@ -315,7 +311,6 @@ private fun QuickAddBar(
                         VoiceFieldActions(
                             text = text,
                             onTextChange = { text = it },
-                            muteBeep = muteBeep,
                             separator = ", "
                         )
                     },

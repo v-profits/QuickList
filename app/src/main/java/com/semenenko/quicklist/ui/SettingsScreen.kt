@@ -116,11 +116,6 @@ fun SettingsScreen(vm: AppViewModel, onBack: () -> Unit) {
                 stringResource(R.string.auto_keyboard_desc),
                 vm.autoKeyboard
             ) { vm.updateAutoKeyboard(it) }
-            SwitchRow(
-                stringResource(R.string.mute_beep),
-                stringResource(R.string.mute_beep_desc),
-                vm.muteVoiceBeep
-            ) { vm.updateMuteVoiceBeep(it) }
             HorizontalDivider(Modifier.padding(vertical = 8.dp))
 
             SectionTitle(R.string.settings_data)

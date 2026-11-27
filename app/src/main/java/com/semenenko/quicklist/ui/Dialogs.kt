@@ -78,7 +78,6 @@ fun ListIconPicker(selected: Int, onSelect: (Int) -> Unit) {
 
 @Composable
 fun NewListDialog(
-    muteBeep: () -> Boolean,
     onCreate: (String, Int, Int) -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -122,7 +121,7 @@ fun NewListDialog(
                     maxLines = 2,
                     modifier = Modifier.focusRequester(focus),
                     trailingIcon = {
-                        VoiceFieldActions(text = name, onTextChange = { setName(it) }, muteBeep = muteBeep)
+                        VoiceFieldActions(text = name, onTextChange = { setName(it) })
                     },
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
                     keyboardActions = KeyboardActions(onDone = { if (name.isNotBlank()) onCreate(name, type, icon) })
@@ -170,7 +169,6 @@ fun EditListDialog(
     initialName: String,
     initialIcon: Int,
     type: Int,
-    muteBeep: () -> Boolean,
     onConfirm: (String, Int) -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -199,8 +197,7 @@ fun EditListDialog(
                     trailingIcon = {
                         VoiceFieldActions(
                             text = name,
-                            onTextChange = { field = TextFieldValue(it, TextRange(it.length)) },
-                            muteBeep = muteBeep
+                            onTextChange = { field = TextFieldValue(it, TextRange(it.length)) }
                         )
                     },
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),

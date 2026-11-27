@@ -280,7 +280,6 @@ fun ListScreen(vm: AppViewModel, listId: Long, focusInput: Boolean, onBack: () -
                 focusRequester = focusRequester,
                 onSubmit = { submit() },
                 onSuggestion = { vm.addTitle(listId, it); input = "" },
-                muteBeep = { vm.muteVoiceBeep }
             )
         },
         snackbarHost = { SnackbarHost(snackbar) }
@@ -396,7 +395,6 @@ fun ListScreen(vm: AppViewModel, listId: Long, focusInput: Boolean, onBack: () -
         ItemEditDialog(
             item = item,
             isShopping = isShopping,
-            muteBeep = { vm.muteVoiceBeep },
             onDismiss = { editing = null },
             onSave = { vm.updateItem(it); editing = null },
             onDelete = { editing = null; deleteItem(item) }
@@ -409,7 +407,6 @@ fun ListScreen(vm: AppViewModel, listId: Long, focusInput: Boolean, onBack: () -
                 initialName = list.name,
                 initialIcon = list.icon,
                 type = list.type,
-                muteBeep = { vm.muteVoiceBeep },
                 onConfirm = { name, icon ->
                     vm.updateList(list.copy(name = name.trim(), icon = icon))
                     dialog = null
@@ -462,7 +459,6 @@ fun ListScreen(vm: AppViewModel, listId: Long, focusInput: Boolean, onBack: () -
             )
             ListDialog.PASTE -> PasteDialog(
                 initial = pasteInitial,
-                muteBeep = { vm.muteVoiceBeep },
                 onAdd = { vm.addPasted(listId, it); dialog = null },
                 onDismiss = { dialog = null }
             )
@@ -573,8 +569,7 @@ private fun InputBar(
     suggestions: List<String>,
     focusRequester: FocusRequester,
     onSubmit: () -> Unit,
-    onSuggestion: (String) -> Unit,
-    muteBeep: () -> Boolean
+    onSuggestion: (String) -> Unit
 ) {
     Surface(tonalElevation = 3.dp, shadowElevation = 4.dp) {
         Column(Modifier.windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime))) {
@@ -603,7 +598,6 @@ private fun InputBar(
                         VoiceFieldActions(
                             text = value,
                             onTextChange = onValueChange,
-                            muteBeep = muteBeep,
                             separator = ", "
                         )
                     }
@@ -620,7 +614,6 @@ private fun InputBar(
 @Composable
 private fun PasteDialog(
     initial: String,
-    muteBeep: () -> Boolean,
     onAdd: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -641,7 +634,6 @@ private fun PasteDialog(
                         VoiceFieldActions(
                             text = text,
                             onTextChange = { text = it },
-                            muteBeep = muteBeep,
                             separator = "\n"
                         )
                     },

@@ -42,7 +42,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     var themeMode by mutableIntStateOf(prefs.theme); private set
     var dynamicColor by mutableStateOf(prefs.dynamicColor); private set
     var autoKeyboard by mutableStateOf(prefs.autoKeyboard); private set
-    var muteVoiceBeep by mutableStateOf(prefs.muteVoiceBeep); private set
     var lastListId by mutableLongStateOf(prefs.lastListId); private set
     var language by mutableStateOf(
         AppCompatDelegate.getApplicationLocales().toLanguageTags().take(2)
@@ -80,7 +79,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun updateDynamicColor(v: Boolean) { dynamicColor = v; prefs.dynamicColor = v }
     fun updateAutoKeyboard(v: Boolean) { autoKeyboard = v; prefs.autoKeyboard = v }
-    fun updateMuteVoiceBeep(v: Boolean) { muteVoiceBeep = v; prefs.muteVoiceBeep = v }
     fun setLast(id: Long) { lastListId = id; prefs.lastListId = id }
 
     // ---- Lists ----

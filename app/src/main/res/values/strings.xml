@@ -132,8 +132,6 @@
     <!-- Voice, paste -->
     <string name="voice_permission">Allow microphone access to use voice input</string>
     <string name="voice_error">Couldn\'t recognize speech. Try again</string>
-    <string name="mute_beep">Mute voice input sounds</string>
-    <string name="mute_beep_desc">Silences system beeps while listening (may not work on every device)</string>
     <string name="menu_paste">Paste list from clipboard</string>
     <string name="paste_title">Paste list</string>
     <string name="paste_hint">Paste or type the list here, one item per line</string>

@@ -124,8 +124,6 @@
 
     <string name="voice_permission">Разрешите доступ к микрофону для голосового ввода</string>
     <string name="voice_error">Не удалось распознать речь. Попробуйте ещё раз</string>
-    <string name="mute_beep">Отключать звуки голосового ввода</string>
-    <string name="mute_beep_desc">Глушит системные сигналы во время записи (на некоторых устройствах может не сработать)</string>
     <string name="menu_paste">Вставить список из буфера</string>
     <string name="paste_title">Вставка списка</string>
     <string name="paste_hint">Вставьте или введите список, каждая запись с новой строки</string>
