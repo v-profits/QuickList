@@ -1,11 +1,13 @@
 package com.semenenko.quicklist.data
 
 import android.content.Context
+import androidx.room.withTransaction
 import androidx.glance.appwidget.updateAll
 import com.semenenko.quicklist.R
 import com.semenenko.quicklist.reminders.ReminderScheduler
 import com.semenenko.quicklist.util.ParsedItem
 import com.semenenko.quicklist.util.QuickParser
+import com.semenenko.quicklist.util.SortMode
 import com.semenenko.quicklist.widget.ListWidget
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.sync.Mutex
@@ -45,9 +47,22 @@ class Repository private constructor(private val context: Context) {
 
     // ---- Lists ----
     suspend fun createList(name: String, type: Int, icon: Int = -1): Long {
-        val id = listDao.insert(ListEntity(name = name.trim(), type = type, icon = icon))
+        val id = listDao.insert(
+            ListEntity(name = name.trim(), type = type, icon = icon, position = listDao.maxPosition() + 1)
+        )
         changed()
         return id
+    }
+
+    suspend fun reorderLists(orderedIds: List<Long>) {
+        val current = listDao.getAll()
+        val byId = current.associateBy { it.id }
+        val ordered = orderedIds.distinct().mapNotNull(byId::get) +
+                current.filter { it.id !in orderedIds }
+        db.withTransaction {
+            listDao.updateAll(ordered.mapIndexed { index, list -> list.copy(position = index) })
+        }
+        changed()
     }
 
     suspend fun renameList(id: Long, name: String) {
@@ -74,6 +89,7 @@ class Repository private constructor(private val context: Context) {
         if (parsed.isEmpty()) return 0
         val existing = itemDao.getForList(listId)
         val now = System.currentTimeMillis()
+        var nextPosition = itemDao.maxPosition(listId) + 1
         parsed.forEachIndexed { i, p ->
             if (p.done) {
                 // Item came from a pasted list already marked as completed.
@@ -81,7 +97,7 @@ class Repository private constructor(private val context: Context) {
                     itemDao.insert(
                         ItemEntity(
                             listId = listId, title = p.title, priority = p.priority,
-                            done = true, createdAt = now + i, doneAt = now
+                            done = true, createdAt = now + i, doneAt = now, position = nextPosition++
                         )
                     )
                 }
@@ -92,7 +108,7 @@ class Repository private constructor(private val context: Context) {
                 // Reopen a matching completed item instead of creating a duplicate.
                 itemDao.update(
                     revive.copy(
-                        done = false, doneAt = null, createdAt = now + i
+                        done = false, doneAt = null, createdAt = now + i, position = nextPosition++
                     )
                 )
             } else {
@@ -101,13 +117,27 @@ class Repository private constructor(private val context: Context) {
                         listId = listId,
                         title = p.title,
                         priority = p.priority,
-                        createdAt = now + i
+                        createdAt = now + i,
+                        position = nextPosition++
                     )
                 )
             }
         }
         changed()
         return parsed.size
+    }
+
+    suspend fun reorderItems(listId: Long, orderedIds: List<Long>) {
+        val list = listDao.get(listId) ?: return
+        val current = itemDao.getForList(listId)
+        val byId = current.associateBy { it.id }
+        val ordered = orderedIds.distinct().mapNotNull(byId::get) +
+                current.filter { it.id !in orderedIds }
+        db.withTransaction {
+            itemDao.updateAll(ordered.mapIndexed { index, item -> item.copy(position = index) })
+            listDao.update(list.copy(sortMode = SortMode.MANUAL.ordinal))
+        }
+        changed()
     }
 
     suspend fun update(item: ItemEntity) {
@@ -196,6 +226,7 @@ class Repository private constructor(private val context: Context) {
                         .put("done", i.done)
                         .put("createdAt", i.createdAt)
                         .put("doneAt", i.doneAt ?: JSONObject.NULL)
+                        .put("position", i.position)
                 )
             }
             lists.put(
@@ -212,6 +243,7 @@ class Repository private constructor(private val context: Context) {
     suspend fun importJson(text: String): Int {
         val arr = JSONObject(text).getJSONArray("lists")
         var count = 0
+        var nextListPosition = listDao.maxPosition() + 1
         for (a in 0 until arr.length()) {
             val o = arr.getJSONObject(a)
             val listId = listDao.insert(
@@ -220,7 +252,8 @@ class Repository private constructor(private val context: Context) {
                     type = o.optInt("type", TYPE_TODO),
                     icon = o.optInt("icon", -1),
                     sortMode = o.optInt("sortMode", 2),
-                    groupByCategory = o.optBoolean("group", true)
+                    groupByCategory = o.optBoolean("group", true),
+                    position = nextListPosition++
                 )
             )
             val items = o.optJSONArray("items")
@@ -243,7 +276,8 @@ class Repository private constructor(private val context: Context) {
                             repeat = x.optInt("repeat"),
                             done = x.optBoolean("done"),
                             createdAt = x.optLong("createdAt", System.currentTimeMillis()),
-                            doneAt = if (x.isNull("doneAt")) null else x.optLong("doneAt")
+                            doneAt = if (x.isNull("doneAt")) null else x.optLong("doneAt"),
+                            position = x.optInt("position", j)
                         )
                     )
                 }

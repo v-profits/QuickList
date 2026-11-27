@@ -25,8 +25,9 @@ data class ListEntity(
     val sortMode: Int = 2,
     /** Legacy preference retained for existing databases. */
     val groupByCategory: Boolean = true,
-    /** Index in ListIconSet; -1 = choose by list type (lists created before icons existed). */
-    @ColumnInfo(defaultValue = "-1") val icon: Int = -1
+    /** Index in ListIconSet; -1 = use the neutral icon (lists created before icons existed). */
+    @ColumnInfo(defaultValue = "-1") val icon: Int = -1,
+    @ColumnInfo(defaultValue = "0") val position: Int = 0
 )
 
 @Entity(
@@ -54,7 +55,8 @@ data class ItemEntity(
     val repeat: Int = REPEAT_NONE,
     val done: Boolean = false,
     val createdAt: Long = System.currentTimeMillis(),
-    val doneAt: Long? = null
+    val doneAt: Long? = null,
+    @ColumnInfo(defaultValue = "0") val position: Int = 0
 )
 
 data class ListCount(val listId: Long, val total: Int, val done: Int)

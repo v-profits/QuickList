@@ -1,6 +1,11 @@
 package com.semenenko.quicklist.ui
 
+import android.os.SystemClock
 import androidx.compose.foundation.background
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,6 +24,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
@@ -32,6 +38,7 @@ import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ElevatedCard
@@ -50,9 +57,13 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -60,17 +71,21 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import com.semenenko.quicklist.R
 import com.semenenko.quicklist.data.ListEntity
 import kotlinx.coroutines.launch
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
 fun HomeScreen(
     vm: AppViewModel,
@@ -85,6 +100,96 @@ fun HomeScreen(
     var renaming by remember { mutableStateOf<ListEntity?>(null) }
     var deleting by remember { mutableStateOf<ListEntity?>(null) }
     val openLabel = stringResource(R.string.open)
+    val baseListOrder = remember(lists) { lists.orEmpty().map { it.list.id } }
+    val listsById = remember(lists) { lists.orEmpty().associateBy { it.list.id } }
+    var pendingListOrder by remember { mutableStateOf<List<Long>?>(null) }
+    val displayListOrder = remember(baseListOrder, pendingListOrder, listsById) {
+        val pending = pendingListOrder
+        if (pending == null) baseListOrder
+        else pending.filter { it in listsById } + baseListOrder.filter { it !in pending }
+    }
+    val displayLists = remember(displayListOrder, listsById) {
+        displayListOrder.mapNotNull(listsById::get)
+    }
+    val listLazyState = rememberLazyListState()
+    var draggingListId by remember { mutableStateOf<Long?>(null) }
+    var listDragOffset by remember { mutableFloatStateOf(0f) }
+    var lastAutoScrollAt by remember { mutableLongStateOf(0L) }
+    val edgeThreshold = with(LocalDensity.current) { 56.dp.toPx() }
+    val listSpacing = with(LocalDensity.current) { 12.dp.toPx() }
+
+    LaunchedEffect(baseListOrder, pendingListOrder) {
+        val pending = pendingListOrder ?: return@LaunchedEffect
+        if (baseListOrder == pending) pendingListOrder = null
+    }
+
+    fun startListDrag(listId: Long) {
+        draggingListId = listId
+        listDragOffset = 0f
+        lastAutoScrollAt = 0L
+    }
+
+    fun dragList(listId: Long, deltaY: Float) {
+        if (draggingListId != listId) return
+        val from = displayListOrder.indexOf(listId)
+        if (from < 0) return
+        val draggedInfo = listLazyState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == listId }
+            ?: return
+        var offset = listDragOffset + deltaY
+        val center = draggedInfo.offset + draggedInfo.size / 2f + offset
+        val direction = when {
+            from > 0 -> {
+                val info = listLazyState.layoutInfo.visibleItemsInfo
+                    .firstOrNull { it.key == displayListOrder[from - 1] }
+                if (info != null && center < info.offset + info.size / 2f) -1 else 0
+            }
+            else -> 0
+        }.let { previousDirection ->
+            if (previousDirection != 0) previousDirection else {
+                val nextId = displayListOrder.getOrNull(from + 1)
+                val info = nextId?.let { id ->
+                    listLazyState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == id }
+                }
+                if (info != null && center > info.offset + info.size / 2f) 1 else 0
+            }
+        }
+
+        if (direction != 0) {
+            val neighborInfo = listLazyState.layoutInfo.visibleItemsInfo
+                .firstOrNull { it.key == displayListOrder[from + direction] }
+            if (neighborInfo != null) {
+                val reordered = displayListOrder.toMutableList()
+                val to = from + direction
+                reordered.add(to, reordered.removeAt(from))
+                pendingListOrder = reordered
+                val distance = neighborInfo.size + listSpacing
+                offset += if (direction < 0) distance else -distance
+            }
+        }
+        listDragOffset = offset
+
+        val now = SystemClock.uptimeMillis()
+        val viewport = listLazyState.layoutInfo
+        val scrollDirection = when {
+            center < viewport.viewportStartOffset + edgeThreshold -> -1
+            center > viewport.viewportEndOffset - edgeThreshold -> 1
+            else -> 0
+        }
+        if (scrollDirection != 0 && now - lastAutoScrollAt > 35L) {
+            lastAutoScrollAt = now
+            scope.launch {
+                val consumed = listLazyState.scrollBy(scrollDirection * 12f)
+                listDragOffset += consumed
+            }
+        }
+    }
+
+    fun finishListDrag() {
+        val order = pendingListOrder
+        if (order != null && order != baseListOrder) vm.reorderLists(order)
+        draggingListId = null
+        listDragOffset = 0f
+    }
 
     Scaffold(
         topBar = {
@@ -135,12 +240,18 @@ fun HomeScreen(
                     Button(onClick = { showNew = true }) { Text(stringResource(R.string.new_list)) }
                 }
                 else -> LazyColumn(
+                    state = listLazyState,
                     contentPadding = PaddingValues(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    items(ls, key = { it.list.id }) { s ->
+                    items(displayLists, key = { it.list.id }) { s ->
                         ListCard(
                             summary = s,
+                            isDragging = draggingListId == s.list.id,
+                            dragOffset = listDragOffset,
+                            onDragStart = { startListDrag(s.list.id) },
+                            onDrag = { dragList(s.list.id, it) },
+                            onDragEnd = { finishListDrag() },
                             onClick = { onOpenList(s.list.id, false) },
                             onRename = { renaming = s.list },
                             onDelete = { deleting = s.list }
@@ -193,20 +304,54 @@ fun HomeScreen(
 }
 
 @Composable
+@OptIn(ExperimentalFoundationApi::class)
 private fun ListCard(
     summary: ListSummary,
+    isDragging: Boolean,
+    dragOffset: Float,
+    onDragStart: () -> Unit,
+    onDrag: (Float) -> Unit,
+    onDragEnd: () -> Unit,
     onClick: () -> Unit,
     onRename: () -> Unit,
     onDelete: () -> Unit
 ) {
     var menu by remember { mutableStateOf(false) }
     val list = summary.list
+    val currentOnDragStart by rememberUpdatedState(onDragStart)
+    val currentOnDrag by rememberUpdatedState(onDrag)
+    val currentOnDragEnd by rememberUpdatedState(onDragEnd)
     ElevatedCard(
-        onClick = onClick,
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp)
+        modifier = Modifier
+            .fillMaxWidth()
+            .graphicsLayer {
+                translationY = if (isDragging) dragOffset else 0f
+                scaleX = if (isDragging) 1.02f else 1f
+                scaleY = if (isDragging) 1.02f else 1f
+            }
+            .zIndex(if (isDragging) 1f else 0f),
+        shape = RoundedCornerShape(24.dp),
+        elevation = CardDefaults.elevatedCardElevation(
+            defaultElevation = if (isDragging) 12.dp else 2.dp
+        )
     ) {
-        Row(Modifier.padding(start = 16.dp, top = 16.dp, bottom = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            Modifier.fillMaxWidth()
+                .padding(start = 16.dp, top = 16.dp, bottom = 16.dp, end = 4.dp)
+                .pointerInput(list.id) {
+                    detectDragGesturesAfterLongPress(
+                        onDragStart = { currentOnDragStart() },
+                        onDragEnd = { currentOnDragEnd() },
+                        onDragCancel = { currentOnDragEnd() },
+                        onDrag = { change, dragAmount ->
+                            change.consume()
+                            currentOnDrag(dragAmount.y)
+                        }
+                    )
+                }
+                .clickable(onClick = onClick),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
             Box(
                 Modifier.size(44.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer),
                 contentAlignment = Alignment.Center

@@ -48,6 +48,7 @@
     <string name="sort_newest">Newest first</string>
     <string name="sort_due">Due date</string>
     <string name="sort_priority">Priority</string>
+    <string name="sort_manual">Custom order</string>
     <string name="completed_count">Completed (%1$d)</string>
     <string name="item_deleted">Item deleted</string>
     <string name="empty_list_title">Nothing here yet</string>

@@ -12,7 +12,8 @@ enum class SortMode(@StringRes val label: Int) {
     ALPHA(R.string.sort_az),
     NEWEST(R.string.sort_newest),
     DUE(R.string.sort_due),
-    PRIORITY(R.string.sort_priority);
+    PRIORITY(R.string.sort_priority),
+    MANUAL(R.string.sort_manual);
 
     companion object {
         fun fromOrdinal(i: Int): SortMode = entries.getOrElse(i) { NEWEST }
@@ -25,6 +26,9 @@ fun sortItems(items: List<ItemEntity>, mode: SortMode): List<ItemEntity> = when 
     SortMode.NEWEST -> items.sortedByDescending { it.createdAt }
     SortMode.DUE -> items.sortedWith(compareBy<ItemEntity> { it.dueAt == null }.thenBy { it.dueAt ?: 0L })
     SortMode.PRIORITY -> items.sortedWith(compareByDescending<ItemEntity> { it.priority }.thenBy { it.createdAt })
+    SortMode.MANUAL -> items.sortedWith(
+        compareBy<ItemEntity> { it.position }.thenBy { it.createdAt }.thenBy { it.id }
+    )
 }
 
 fun formatDue(context: Context, millis: Long): String {

@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.speech.RecognizerIntent
+import android.os.SystemClock
 import android.Manifest
 import android.content.pm.PackageManager
 import android.speech.SpeechRecognizer
@@ -16,7 +17,10 @@ import com.semenenko.quicklist.util.QuickParser
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -36,6 +40,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
@@ -81,8 +86,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -91,7 +99,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -100,6 +111,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import com.semenenko.quicklist.R
 import com.semenenko.quicklist.data.ItemEntity
 import com.semenenko.quicklist.data.REPEAT_NONE
@@ -112,7 +124,7 @@ import kotlinx.coroutines.launch
 
 private enum class ListDialog { RENAME, DELETE, SORT, CLEAR, PASTE }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
 fun ListScreen(vm: AppViewModel, listId: Long, focusInput: Boolean, onBack: () -> Unit) {
     val context = LocalContext.current
@@ -138,8 +150,108 @@ fun ListScreen(vm: AppViewModel, listId: Long, focusInput: Boolean, onBack: () -
 
     val sortMode = SortMode.fromOrdinal(list?.sortMode ?: 2)
     val sorted = remember(items, sortMode) { sortItems(items, sortMode) }
-    val active = remember(sorted) { sorted.filter { !it.done } }
-    val completed = remember(items) { items.filter { it.done }.sortedByDescending { it.doneAt ?: 0L } }
+    val sortedActive = remember(sorted) { sorted.filter { !it.done } }
+    val sortedCompleted = remember(items, sortMode) {
+        val done = items.filter { it.done }
+        if (sortMode == SortMode.MANUAL) sortItems(done, sortMode)
+        else done.sortedByDescending { it.doneAt ?: 0L }
+    }
+    val baseOrder = remember(sortedActive, sortedCompleted) {
+        sortedActive.map { it.id } + sortedCompleted.map { it.id }
+    }
+    val itemsById = remember(items) { items.associateBy { it.id } }
+    var pendingItemOrder by remember(listId) { mutableStateOf<List<Long>?>(null) }
+    val displayOrder = remember(baseOrder, pendingItemOrder, itemsById) {
+        val pending = pendingItemOrder
+        if (pending == null) baseOrder
+        else pending.filter { it in itemsById } + baseOrder.filter { it !in pending }
+    }
+    val displayItems = remember(displayOrder, itemsById) { displayOrder.mapNotNull(itemsById::get) }
+    val active = remember(displayItems) { displayItems.filter { !it.done } }
+    val completed = remember(displayItems) { displayItems.filter { it.done } }
+
+    val lazyListState = rememberLazyListState()
+    var draggingItemId by remember(listId) { mutableStateOf<Long?>(null) }
+    var itemDragOffset by remember(listId) { mutableFloatStateOf(0f) }
+    var lastAutoScrollAt by remember { mutableLongStateOf(0L) }
+    val edgeThreshold = with(LocalDensity.current) { 56.dp.toPx() }
+
+    LaunchedEffect(baseOrder, pendingItemOrder) {
+        val pending = pendingItemOrder ?: return@LaunchedEffect
+        val pendingIds = pending.toSet()
+        if (baseOrder.filter { it in pendingIds } == pending) pendingItemOrder = null
+    }
+
+    fun startItemDrag(itemId: Long) {
+        draggingItemId = itemId
+        itemDragOffset = 0f
+        lastAutoScrollAt = 0L
+    }
+
+    fun dragItem(itemId: Long, deltaY: Float) {
+        if (draggingItemId != itemId) return
+        val item = itemsById[itemId] ?: return
+        val group = if (item.done) completed else active
+        val groupIndex = group.indexOfFirst { it.id == itemId }
+        if (groupIndex < 0) return
+        val draggedInfo = lazyListState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == itemId }
+            ?: return
+        var offset = itemDragOffset + deltaY
+        val center = draggedInfo.offset + draggedInfo.size / 2f + offset
+        val direction = when {
+            groupIndex > 0 -> {
+                val neighbor = group[groupIndex - 1]
+                val info = lazyListState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == neighbor.id }
+                if (info != null && center < info.offset + info.size / 2f) -1 else 0
+            }
+            else -> 0
+        }.let { previousDirection ->
+            if (previousDirection != 0) previousDirection else {
+                val neighbor = group.getOrNull(groupIndex + 1)
+                val info = neighbor?.let { target ->
+                    lazyListState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == target.id }
+                }
+                if (info != null && center > info.offset + info.size / 2f) 1 else 0
+            }
+        }
+
+        if (direction != 0) {
+            val neighbor = group[groupIndex + direction]
+            val neighborInfo = lazyListState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == neighbor.id }
+            val from = displayOrder.indexOf(itemId)
+            if (neighborInfo != null && from >= 0) {
+                val reordered = displayOrder.toMutableList()
+                val to = from + direction
+                reordered.add(to, reordered.removeAt(from))
+                pendingItemOrder = reordered
+                val distance = neighborInfo.size
+                offset += if (direction < 0) distance else -distance
+            }
+        }
+        itemDragOffset = offset
+
+        val now = SystemClock.uptimeMillis()
+        val viewport = lazyListState.layoutInfo
+        val scrollDirection = when {
+            center < viewport.viewportStartOffset + edgeThreshold -> -1
+            center > viewport.viewportEndOffset - edgeThreshold -> 1
+            else -> 0
+        }
+        if (scrollDirection != 0 && now - lastAutoScrollAt > 35L) {
+            lastAutoScrollAt = now
+            scope.launch {
+                val consumed = lazyListState.scrollBy(scrollDirection * 12f)
+                itemDragOffset += consumed
+            }
+        }
+    }
+
+    fun finishItemDrag() {
+        val order = pendingItemOrder
+        if (order != null && order != baseOrder) vm.reorderItems(listId, order)
+        draggingItemId = null
+        itemDragOffset = 0f
+    }
 
     val activeTitles = remember(items) { items.filter { !it.done }.map { it.title.lowercase() }.toSet() }
     val suggestions = remember(input, titles, activeTitles) {
@@ -278,7 +390,11 @@ fun ListScreen(vm: AppViewModel, listId: Long, focusInput: Boolean, onBack: () -
                 )
             }
 
-            LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = 8.dp)) {
+            LazyColumn(
+                modifier = Modifier.weight(1f),
+                state = lazyListState,
+                contentPadding = PaddingValues(bottom = 8.dp)
+            ) {
                 if (list != null && items.isEmpty()) {
                     item(key = "empty") {
                         Column(
@@ -304,7 +420,16 @@ fun ListScreen(vm: AppViewModel, listId: Long, focusInput: Boolean, onBack: () -
 
                 items(active, key = { it.id }) { item ->
                     SwipeRow(Modifier.animateItem(), onDelete = { deleteItem(item) }) {
-                        ItemRow(item, onToggle = { vm.toggle(item) }, onClick = { editing = item })
+                        ItemRow(
+                            item = item,
+                            isDragging = draggingItemId == item.id,
+                            dragOffset = itemDragOffset,
+                            onDragStart = { startItemDrag(item.id) },
+                            onDrag = { dragItem(item.id, it) },
+                            onDragEnd = { finishItemDrag() },
+                            onToggle = { vm.toggle(item) },
+                            onClick = { editing = item }
+                        )
                     }
                 }
 
@@ -331,7 +456,16 @@ fun ListScreen(vm: AppViewModel, listId: Long, focusInput: Boolean, onBack: () -
                     if (showDone) {
                         items(completed, key = { it.id }) { item ->
                             SwipeRow(Modifier.animateItem(), onDelete = { deleteItem(item) }) {
-                                ItemRow(item, onToggle = { vm.toggle(item) }, onClick = { editing = item })
+                                ItemRow(
+                                    item = item,
+                                    isDragging = draggingItemId == item.id,
+                                    dragOffset = itemDragOffset,
+                                    onDragStart = { startItemDrag(item.id) },
+                                    onDrag = { dragItem(item.id, it) },
+                                    onDragEnd = { finishItemDrag() },
+                                    onToggle = { vm.toggle(item) },
+                                    onClick = { editing = item }
+                                )
                             }
                         }
                     }
@@ -445,62 +579,95 @@ private fun SwipeRow(modifier: Modifier, onDelete: () -> Unit, content: @Composa
 }
 
 @Composable
-private fun ItemRow(item: ItemEntity, onToggle: () -> Unit, onClick: () -> Unit) {
+@OptIn(ExperimentalFoundationApi::class)
+private fun ItemRow(
+    item: ItemEntity,
+    isDragging: Boolean,
+    dragOffset: Float,
+    onDragStart: () -> Unit,
+    onDrag: (Float) -> Unit,
+    onDragEnd: () -> Unit,
+    onToggle: () -> Unit,
+    onClick: () -> Unit
+) {
+    val currentOnDragStart by rememberUpdatedState(onDragStart)
+    val currentOnDrag by rememberUpdatedState(onDrag)
+    val currentOnDragEnd by rememberUpdatedState(onDragEnd)
     val ctx = LocalContext.current
     val subtle = MaterialTheme.colorScheme.onSurfaceVariant
     val detail = listOf(item.note, item.quantity).filter { it.isNotBlank() }.joinToString(" · ")
-    Row(
-        Modifier.fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 3.dp)
-            .clip(RoundedCornerShape(20.dp))
-            .background(
-                if (item.done) MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.28f)
-                else MaterialTheme.colorScheme.surface
-            )
-            .clickable(onClick = onClick)
-            .padding(end = 12.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Checkbox(checked = item.done, onCheckedChange = { onToggle() })
-        Column(Modifier.weight(1f).padding(vertical = 8.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    item.title,
-                    style = MaterialTheme.typography.bodyLarge,
-                    textDecoration = if (item.done) TextDecoration.LineThrough else null,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    color = if (item.done) subtle else MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.weight(1f, fill = false)
+    Box(Modifier.fillMaxWidth()) {
+        Row(
+            Modifier.fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 3.dp)
+                .clip(RoundedCornerShape(20.dp))
+                .background(
+                    if (item.done) MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.28f)
+                    else MaterialTheme.colorScheme.surface
                 )
-            }
-            if (detail.isNotBlank()) {
-                Text(
-                    detail, style = MaterialTheme.typography.bodySmall, color = subtle,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis
-                )
-            }
-            val due = item.dueAt
-            if (due != null) {
-                val overdue = !item.done && due < System.currentTimeMillis()
-                val c = if (overdue) MaterialTheme.colorScheme.error else subtle
+                .pointerInput(item.id) {
+                    detectDragGesturesAfterLongPress(
+                        onDragStart = { currentOnDragStart() },
+                        onDragEnd = { currentOnDragEnd() },
+                        onDragCancel = { currentOnDragEnd() },
+                        onDrag = { change, dragAmount ->
+                            change.consume()
+                            currentOnDrag(dragAmount.y)
+                        }
+                    )
+                }
+                .clickable(onClick = onClick)
+                .graphicsLayer {
+                    translationY = if (isDragging) dragOffset else 0f
+                    scaleX = if (isDragging) 1.02f else 1f
+                    scaleY = if (isDragging) 1.02f else 1f
+                    shadowElevation = if (isDragging) 10.dp.toPx() else 0f
+                }
+                .zIndex(if (isDragging) 1f else 0f)
+                .padding(end = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Checkbox(checked = item.done, onCheckedChange = { onToggle() })
+            Column(Modifier.weight(1f).padding(vertical = 8.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Default.Schedule, contentDescription = null, tint = c, modifier = Modifier.size(14.dp))
-                    Spacer(Modifier.width(4.dp))
-                    Text(formatDue(ctx, due), style = MaterialTheme.typography.bodySmall, color = c)
-                    if (item.repeat != REPEAT_NONE) {
-                        Spacer(Modifier.width(6.dp))
-                        Icon(Icons.Default.Repeat, contentDescription = null, tint = c, modifier = Modifier.size(14.dp))
+                    Text(
+                        item.title,
+                        style = MaterialTheme.typography.bodyLarge,
+                        textDecoration = if (item.done) TextDecoration.LineThrough else null,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        color = if (item.done) subtle else MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.weight(1f, fill = false)
+                    )
+                }
+                if (detail.isNotBlank()) {
+                    Text(
+                        detail, style = MaterialTheme.typography.bodySmall, color = subtle,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis
+                    )
+                }
+                val due = item.dueAt
+                if (due != null) {
+                    val overdue = !item.done && due < System.currentTimeMillis()
+                    val c = if (overdue) MaterialTheme.colorScheme.error else subtle
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Default.Schedule, contentDescription = null, tint = c, modifier = Modifier.size(14.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text(formatDue(ctx, due), style = MaterialTheme.typography.bodySmall, color = c)
+                        if (item.repeat != REPEAT_NONE) {
+                            Spacer(Modifier.width(6.dp))
+                            Icon(Icons.Default.Repeat, contentDescription = null, tint = c, modifier = Modifier.size(14.dp))
+                        }
                     }
                 }
             }
-        }
-        if (item.priority > 0 && !item.done) {
-            Icon(
-                Icons.Default.Flag, contentDescription = null,
-                tint = if (item.priority >= 2) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.tertiary,
-                modifier = Modifier.size(18.dp)
-            )
+            if (item.priority > 0 && !item.done) {
+                Icon(
+                    Icons.Default.Flag, contentDescription = null,
+                    tint = if (item.priority >= 2) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.tertiary,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
         }
     }
 }

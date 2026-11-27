@@ -98,6 +98,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun renameList(id: Long, name: String) { viewModelScope.launch { repo.renameList(id, name) } }
     fun deleteList(id: Long) { viewModelScope.launch { repo.deleteList(id) } }
     fun updateList(list: ListEntity) { viewModelScope.launch { repo.updateList(list) } }
+    fun reorderLists(orderedIds: List<Long>) { viewModelScope.launch { repo.reorderLists(orderedIds) } }
 
     suspend fun firstListForShortcut(): Long? {
         repo.ensureDefaults()
@@ -169,6 +170,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun toggle(item: ItemEntity) { viewModelScope.launch { repo.setDone(item.id, !item.done) } }
     fun updateItem(item: ItemEntity) { viewModelScope.launch { repo.update(item) } }
+    fun reorderItems(listId: Long, orderedIds: List<Long>) {
+        viewModelScope.launch { repo.reorderItems(listId, orderedIds) }
+    }
     fun deleteItem(item: ItemEntity) { viewModelScope.launch { repo.delete(item.id) } }
     fun restoreItem(item: ItemEntity) { viewModelScope.launch { repo.restore(item) } }
     fun clearDone(listId: Long) { viewModelScope.launch { repo.clearDone(listId) } }

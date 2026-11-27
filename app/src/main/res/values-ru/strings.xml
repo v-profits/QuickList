@@ -45,6 +45,7 @@
     <string name="sort_newest">Сначала новые</string>
     <string name="sort_due">По сроку</string>
     <string name="sort_priority">По важности</string>
+    <string name="sort_manual">Свой порядок</string>
     <string name="completed_count">Выполнено (%1$d)</string>
     <string name="item_deleted">Запись удалена</string>
     <string name="empty_list_title">Здесь пока пусто</string>

@@ -20,6 +20,7 @@ Simple universal checklists with a home-screen widget. No account, no internet p
   - Share text from any app to QuickList → added to your last list
   - Launcher shortcut (long-press the app icon): add an item to the last-used list
 - Optional notes, priority, due date & time with notification, and repeat (daily/weekly/monthly)
+- Long-press and drag a list or item to its new position; the order is saved
 - Swipe to delete with Undo, tap to edit, completed section (collapsible)
 - Sort, rename, share as text, uncheck all, clear completed
 - **Widget** (resizable): choose a list, tick items directly in the widget, "+" opens the list ready for typing
