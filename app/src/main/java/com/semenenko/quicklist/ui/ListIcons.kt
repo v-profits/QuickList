@@ -15,7 +15,6 @@ import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Work
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.semenenko.quicklist.data.ListEntity
-import com.semenenko.quicklist.data.TYPE_SHOPPING
 
 const val ICON_LIST = 0
 const val ICON_CART = 1
@@ -37,8 +36,8 @@ val ListIconSet: List<ImageVector> = listOf(
     Icons.Default.Pets
 )
 
-/** Lists created before icons existed have icon = -1: fall back to the old type-based icon. */
-fun resolveListIconIndex(icon: Int, type: Int): Int =
-    if (icon in ListIconSet.indices) icon else if (type == TYPE_SHOPPING) ICON_CART else ICON_CHECK
+/** Lists created before icons existed have icon = -1: use the neutral list icon. */
+fun resolveListIconIndex(icon: Int): Int =
+    if (icon in ListIconSet.indices) icon else ICON_LIST
 
-fun listIconFor(list: ListEntity): ImageVector = ListIconSet[resolveListIconIndex(list.icon, list.type)]
+fun listIconFor(list: ListEntity): ImageVector = ListIconSet[resolveListIconIndex(list.icon)]

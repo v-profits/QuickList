@@ -37,8 +37,7 @@ class Repository private constructor(private val context: Context) {
     suspend fun ensureDefaults() = seedLock.withLock {
         if (!prefs.seeded && listDao.count() == 0) {
             val now = System.currentTimeMillis()
-            listDao.insert(ListEntity(name = context.getString(R.string.default_shopping), type = TYPE_SHOPPING, createdAt = now))
-            listDao.insert(ListEntity(name = context.getString(R.string.default_todo), type = TYPE_TODO, createdAt = now + 1))
+            listDao.insert(ListEntity(name = context.getString(R.string.default_list), type = TYPE_TODO, createdAt = now))
             changed()
         }
         prefs.seeded = true
@@ -77,12 +76,11 @@ class Repository private constructor(private val context: Context) {
         val now = System.currentTimeMillis()
         parsed.forEachIndexed { i, p ->
             if (p.done) {
-                // Item came from a pasted list already marked as bought/done.
+                // Item came from a pasted list already marked as completed.
                 if (existing.none { it.title.equals(p.title, ignoreCase = true) }) {
                     itemDao.insert(
                         ItemEntity(
-                            listId = listId, title = p.title, quantity = p.quantity, priority = p.priority,
-                            category = if (list.type == TYPE_SHOPPING) Category.detect(p.title).ordinal else 0,
+                            listId = listId, title = p.title, priority = p.priority,
                             done = true, createdAt = now + i, doneAt = now
                         )
                     )
@@ -91,11 +89,10 @@ class Repository private constructor(private val context: Context) {
             }
             val revive = existing.firstOrNull { it.done && it.title.equals(p.title, ignoreCase = true) }
             if (revive != null) {
-                // Item was bought/done before: bring it back instead of creating a duplicate.
+                // Reopen a matching completed item instead of creating a duplicate.
                 itemDao.update(
                     revive.copy(
-                        done = false, doneAt = null, createdAt = now + i,
-                        quantity = p.quantity.ifEmpty { revive.quantity }
+                        done = false, doneAt = null, createdAt = now + i
                     )
                 )
             } else {
@@ -103,9 +100,7 @@ class Repository private constructor(private val context: Context) {
                     ItemEntity(
                         listId = listId,
                         title = p.title,
-                        quantity = p.quantity,
                         priority = p.priority,
-                        category = if (list.type == TYPE_SHOPPING) Category.detect(p.title).ordinal else 0,
                         createdAt = now + i
                     )
                 )
@@ -222,7 +217,7 @@ class Repository private constructor(private val context: Context) {
             val listId = listDao.insert(
                 ListEntity(
                     name = o.optString("name", "List"),
-                    type = o.optInt("type", TYPE_SHOPPING),
+                    type = o.optInt("type", TYPE_TODO),
                     icon = o.optInt("icon", -1),
                     sortMode = o.optInt("sortMode", 2),
                     groupByCategory = o.optBoolean("group", true)

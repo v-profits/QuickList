@@ -1,26 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
     <shortcut
-        android:shortcutId="add_shopping"
+        android:shortcutId="add_item"
         android:enabled="true"
         android:icon="@drawable/ic_add"
-        android:shortcutShortLabel="@string/shortcut_shopping"
-        android:shortcutLongLabel="@string/shortcut_shopping">
+        android:shortcutShortLabel="@string/shortcut_item"
+        android:shortcutLongLabel="@string/shortcut_item">
         <intent
             android:action="android.intent.action.VIEW"
-            android:data="quicklist://new/0"
-            android:targetClass="com.semenenko.quicklist.MainActivity"
-            android:targetPackage="com.semenenko.quicklist" />
-    </shortcut>
-    <shortcut
-        android:shortcutId="add_todo"
-        android:enabled="true"
-        android:icon="@drawable/ic_add"
-        android:shortcutShortLabel="@string/shortcut_todo"
-        android:shortcutLongLabel="@string/shortcut_todo">
-        <intent
-            android:action="android.intent.action.VIEW"
-            android:data="quicklist://new/1"
+            android:data="quicklist://new"
             android:targetClass="com.semenenko.quicklist.MainActivity"
             android:targetPackage="com.semenenko.quicklist" />
     </shortcut>

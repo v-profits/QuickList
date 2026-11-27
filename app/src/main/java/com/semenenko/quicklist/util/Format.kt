@@ -6,7 +6,6 @@ import androidx.annotation.StringRes
 import com.semenenko.quicklist.R
 import com.semenenko.quicklist.data.ItemEntity
 import com.semenenko.quicklist.data.ListEntity
-import com.semenenko.quicklist.data.TYPE_SHOPPING
 
 enum class SortMode(@StringRes val label: Int) {
     ADDED(R.string.sort_added),
@@ -16,9 +15,6 @@ enum class SortMode(@StringRes val label: Int) {
     PRIORITY(R.string.sort_priority);
 
     companion object {
-        fun forType(type: Int): List<SortMode> =
-            if (type == TYPE_SHOPPING) listOf(NEWEST, ADDED, ALPHA) else listOf(NEWEST, ADDED, ALPHA, DUE, PRIORITY)
-
         fun fromOrdinal(i: Int): SortMode = entries.getOrElse(i) { NEWEST }
     }
 }
@@ -42,8 +38,6 @@ fun formatDue(context: Context, millis: Long): String {
         )
     }
 }
-
-fun formatPlain(d: Double): String = if (d % 1.0 == 0.0) d.toLong().toString() else d.toString()
 
 fun buildShareText(list: ListEntity, items: List<ItemEntity>): String = buildString {
     appendLine(list.name)

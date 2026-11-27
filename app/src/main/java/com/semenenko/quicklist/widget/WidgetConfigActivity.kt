@@ -17,8 +17,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -38,7 +36,6 @@ import com.semenenko.quicklist.R
 import com.semenenko.quicklist.data.ListEntity
 import com.semenenko.quicklist.data.Prefs
 import com.semenenko.quicklist.data.Repository
-import com.semenenko.quicklist.data.TYPE_SHOPPING
 import com.semenenko.quicklist.ui.listIconFor
 import com.semenenko.quicklist.ui.theme.QuickListTheme
 import kotlinx.coroutines.launch

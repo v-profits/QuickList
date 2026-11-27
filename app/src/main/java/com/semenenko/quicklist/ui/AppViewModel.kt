@@ -16,7 +16,7 @@ import com.semenenko.quicklist.data.ItemEntity
 import com.semenenko.quicklist.data.ListEntity
 import com.semenenko.quicklist.data.Prefs
 import com.semenenko.quicklist.data.Repository
-import com.semenenko.quicklist.data.TYPE_SHOPPING
+import com.semenenko.quicklist.data.TYPE_TODO
 import com.semenenko.quicklist.util.ParsedItem
 import com.semenenko.quicklist.util.QuickParser
 import kotlinx.coroutines.Dispatchers
@@ -91,17 +91,18 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch { repo.ensureDefaults() }
     }
 
-    fun createList(name: String, type: Int, icon: Int, onCreated: (Long) -> Unit) {
-        viewModelScope.launch { onCreated(repo.createList(name, type, icon)) }
+    fun createList(name: String, icon: Int, onCreated: (Long) -> Unit) {
+        viewModelScope.launch { onCreated(repo.createList(name, TYPE_TODO, icon)) }
     }
 
     fun renameList(id: Long, name: String) { viewModelScope.launch { repo.renameList(id, name) } }
     fun deleteList(id: Long) { viewModelScope.launch { repo.deleteList(id) } }
     fun updateList(list: ListEntity) { viewModelScope.launch { repo.updateList(list) } }
 
-    suspend fun firstListOfType(type: Int): Long? {
+    suspend fun firstListForShortcut(): Long? {
         repo.ensureDefaults()
-        return repo.allLists().firstOrNull { it.type == type }?.id
+        val all = repo.allLists()
+        return all.firstOrNull { it.id == lastListId }?.id ?: all.firstOrNull()?.id
     }
 
     // ---- Current list ----
@@ -159,7 +160,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         repo.ensureDefaults()
         val all = repo.allLists()
         val target = all.firstOrNull { it.id == lastListId }
-            ?: all.firstOrNull { it.type == TYPE_SHOPPING }
             ?: all.firstOrNull()
             ?: return null
         repo.addItems(target.id, QuickParser.parseShared(text))

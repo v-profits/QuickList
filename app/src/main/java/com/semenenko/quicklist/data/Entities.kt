@@ -6,6 +6,7 @@ import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
 
+// Stored type values are retained for existing databases and backup compatibility.
 const val TYPE_SHOPPING = 0
 const val TYPE_TODO = 1
 
@@ -22,6 +23,7 @@ data class ListEntity(
     val createdAt: Long = System.currentTimeMillis(),
     /** Ordinal of [com.semenenko.quicklist.util.SortMode]. 2 = newest first. */
     val sortMode: Int = 2,
+    /** Legacy preference retained for existing databases. */
     val groupByCategory: Boolean = true,
     /** Index in ListIconSet; -1 = choose by list type (lists created before icons existed). */
     @ColumnInfo(defaultValue = "-1") val icon: Int = -1
@@ -42,9 +44,9 @@ data class ItemEntity(
     val listId: Long,
     val title: String,
     val note: String = "",
+    /** Legacy shopping fields retained so existing rows and backups remain lossless. */
     val quantity: String = "",
     val price: Double? = null,
-    /** Ordinal of [Category]. */
     val category: Int = 0,
     /** 0 = normal, 1 = medium, 2 = high. */
     val priority: Int = 0,

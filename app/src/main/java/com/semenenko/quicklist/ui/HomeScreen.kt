@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -29,7 +30,6 @@ import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
@@ -68,7 +68,6 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import com.semenenko.quicklist.R
 import com.semenenko.quicklist.data.ListEntity
-import com.semenenko.quicklist.data.TYPE_SHOPPING
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -164,9 +163,9 @@ fun HomeScreen(
 
     if (showNew) {
         NewListDialog(
-            onCreate = { name, type, icon ->
+            onCreate = { name, icon ->
                 showNew = false
-                vm.createList(name, type, icon) { id -> onOpenList(id, true) }
+                vm.createList(name, icon) { id -> onOpenList(id, true) }
             },
             onDismiss = { showNew = false }
         )
@@ -175,7 +174,6 @@ fun HomeScreen(
         EditListDialog(
             initialName = l.name,
             initialIcon = l.icon,
-            type = l.type,
             onConfirm = { name, icon ->
                 vm.updateList(l.copy(name = name.trim(), icon = icon))
                 renaming = null
@@ -203,8 +201,12 @@ private fun ListCard(
 ) {
     var menu by remember { mutableStateOf(false) }
     val list = summary.list
-    ElevatedCard(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
-        Row(Modifier.padding(start = 16.dp, top = 14.dp, bottom = 14.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+    ElevatedCard(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(24.dp)
+    ) {
+        Row(Modifier.padding(start = 16.dp, top = 16.dp, bottom = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(
                 Modifier.size(44.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer),
                 contentAlignment = Alignment.Center

@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Быстрый список</string>
-    <string name="default_shopping">Покупки</string>
-    <string name="default_todo">Дела</string>
+    <string name="default_list">Мой список</string>
 
     <string name="back">Назад</string>
     <string name="cancel">Отмена</string>
@@ -18,10 +17,8 @@
     <string name="settings">Настройки</string>
     <string name="new_list">Новый список</string>
     <string name="list_name">Название списка</string>
-    <string name="type_shopping">Покупки</string>
-    <string name="type_todo">Дела</string>
     <string name="add_to">Добавить в: %1$s</string>
-    <string name="quick_add_hint">Покупка или дело…</string>
+    <string name="quick_add_hint">Добавить пункт…</string>
     <string name="add">Добавить</string>
     <string name="home_empty">Списков пока нет</string>
     <string name="list_progress">%1$d из %2$d выполнено</string>
@@ -31,15 +28,13 @@
     <string name="delete_list_msg">«%1$s» и все его записи будут удалены.</string>
     <string name="added_to">Добавлено в «%1$s»</string>
 
-    <string name="input_hint_shopping">Молоко х2, хлеб, 1 кг яблок…</string>
-    <string name="input_hint_todo">Новое дело… (! в конце — важное)</string>
+    <string name="input_hint_item">Добавить пункт…</string>
     <string name="voice">Голосовой ввод</string>
     <string name="voice_prompt">Скажите, что добавить</string>
     <string name="voice_unavailable">Голосовой ввод недоступен на этом устройстве</string>
     <string name="send">Добавить</string>
     <string name="more">Ещё</string>
     <string name="menu_sort">Сортировка</string>
-    <string name="menu_group">Группировать по категориям</string>
     <string name="menu_share">Поделиться списком</string>
     <string name="menu_uncheck_all">Снять все отметки</string>
     <string name="menu_clear_done">Удалить выполненные</string>
@@ -52,18 +47,14 @@
     <string name="sort_priority">По важности</string>
     <string name="completed_count">Выполнено (%1$d)</string>
     <string name="item_deleted">Запись удалена</string>
-    <string name="total_label">Итого: %1$s</string>
     <string name="empty_list_title">Здесь пока пусто</string>
-    <string name="empty_list_hint">Введите текст внизу и нажмите «отправить». Несколько записей можно добавить через запятую.</string>
+    <string name="empty_list_hint">Добавьте запись внизу или введите несколько через запятую.</string>
     <string name="clear_done_title">Удалить выполненные?</string>
     <string name="clear_done_msg">Выполненные записи будут удалены из этого списка.</string>
 
     <string name="edit_item">Изменить</string>
     <string name="field_title">Название</string>
-    <string name="field_quantity">Количество</string>
-    <string name="field_price">Цена</string>
     <string name="field_note">Заметка</string>
-    <string name="field_category">Категория</string>
     <string name="field_priority">Важность</string>
     <string name="priority_none">Обычная</string>
     <string name="priority_medium">Средняя</string>
@@ -75,16 +66,6 @@
     <string name="repeat_daily">Каждый день</string>
     <string name="repeat_weekly">Каждую неделю</string>
     <string name="repeat_monthly">Каждый месяц</string>
-
-    <string name="cat_other">Другое</string>
-    <string name="cat_produce">Овощи и фрукты</string>
-    <string name="cat_dairy">Молочные и яйца</string>
-    <string name="cat_meat">Мясо и рыба</string>
-    <string name="cat_bakery">Выпечка и хлеб</string>
-    <string name="cat_pantry">Бакалея</string>
-    <string name="cat_drinks">Напитки</string>
-    <string name="cat_snacks">Сладости и снеки</string>
-    <string name="cat_household">Для дома</string>
 
     <string name="settings_appearance">Оформление</string>
     <string name="theme">Тема</string>
@@ -119,8 +100,7 @@
     <string name="widget_add">Добавить</string>
     <string name="channel_name">Напоминания</string>
     <string name="notif_done">Готово</string>
-    <string name="shortcut_shopping">Добавить покупку</string>
-    <string name="shortcut_todo">Добавить дело</string>
+    <string name="shortcut_item">Добавить пункт</string>
 
     <string name="voice_permission">Разрешите доступ к микрофону для голосового ввода</string>
     <string name="voice_error">Не удалось распознать речь. Попробуйте ещё раз</string>

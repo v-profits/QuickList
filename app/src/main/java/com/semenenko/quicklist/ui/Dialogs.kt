@@ -13,11 +13,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -43,8 +39,6 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import com.semenenko.quicklist.R
-import com.semenenko.quicklist.data.TYPE_SHOPPING
-import com.semenenko.quicklist.data.TYPE_TODO
 import kotlinx.coroutines.delay
 
 @Composable
@@ -78,29 +72,16 @@ fun ListIconPicker(selected: Int, onSelect: (Int) -> Unit) {
 
 @Composable
 fun NewListDialog(
-    onCreate: (String, Int, Int) -> Unit,
+    onCreate: (String, Int) -> Unit,
     onDismiss: () -> Unit
 ) {
     var field by remember { mutableStateOf(TextFieldValue("")) }
-    var type by remember { mutableIntStateOf(TYPE_SHOPPING) }
     var icon by remember { mutableIntStateOf(ICON_LIST) }
-    var iconTouched by remember { mutableStateOf(false) }
-    val shoppingName = stringResource(R.string.default_shopping)
-    val todoName = stringResource(R.string.default_todo)
     val name = field.text
     val focus = remember { FocusRequester() }
 
     fun setName(s: String) {
         field = TextFieldValue(s, TextRange(s.length))
-    }
-
-    fun pickType(t: Int) {
-        type = t
-        // Suggest a name (and a matching icon) only while the user has not typed or picked their own.
-        if (name.isBlank() || name == shoppingName || name == todoName) {
-            setName(if (t == TYPE_SHOPPING) shoppingName else todoName)
-            if (!iconTouched) icon = if (t == TYPE_SHOPPING) ICON_CART else ICON_CHECK
-        }
     }
 
     LaunchedEffect(Unit) {
@@ -124,38 +105,14 @@ fun NewListDialog(
                         VoiceFieldActions(text = name, onTextChange = { setName(it) })
                     },
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
-                    keyboardActions = KeyboardActions(onDone = { if (name.isNotBlank()) onCreate(name, type, icon) })
+                    keyboardActions = KeyboardActions(onDone = { if (name.isNotBlank()) onCreate(name, icon) })
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(
-                        selected = type == TYPE_SHOPPING,
-                        onClick = { pickType(TYPE_SHOPPING) },
-                        label = { Text(stringResource(R.string.type_shopping)) },
-                        leadingIcon = {
-                            Icon(
-                                if (type == TYPE_SHOPPING) Icons.Default.Check else Icons.Default.ShoppingCart,
-                                contentDescription = null
-                            )
-                        }
-                    )
-                    FilterChip(
-                        selected = type == TYPE_TODO,
-                        onClick = { pickType(TYPE_TODO) },
-                        label = { Text(stringResource(R.string.type_todo)) },
-                        leadingIcon = {
-                            Icon(
-                                if (type == TYPE_TODO) Icons.Default.Check else Icons.Default.CheckCircle,
-                                contentDescription = null
-                            )
-                        }
-                    )
-                }
                 Text(stringResource(R.string.list_icon), style = MaterialTheme.typography.labelLarge)
-                ListIconPicker(selected = icon, onSelect = { icon = it; iconTouched = true })
+                ListIconPicker(selected = icon, onSelect = { icon = it })
             }
         },
         confirmButton = {
-            TextButton(enabled = name.isNotBlank(), onClick = { onCreate(name, type, icon) }) {
+            TextButton(enabled = name.isNotBlank(), onClick = { onCreate(name, icon) }) {
                 Text(stringResource(R.string.create))
             }
         },
@@ -168,12 +125,11 @@ fun NewListDialog(
 fun EditListDialog(
     initialName: String,
     initialIcon: Int,
-    type: Int,
     onConfirm: (String, Int) -> Unit,
     onDismiss: () -> Unit
 ) {
     var field by remember { mutableStateOf(TextFieldValue(initialName, TextRange(initialName.length))) }
-    var icon by remember { mutableIntStateOf(resolveListIconIndex(initialIcon, type)) }
+    var icon by remember { mutableIntStateOf(resolveListIconIndex(initialIcon)) }
     val focus = remember { FocusRequester() }
     val name = field.text
 

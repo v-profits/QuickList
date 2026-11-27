@@ -70,9 +70,8 @@ class MainActivity : AppCompatActivity() {
                 target = NavTarget(id, data.pathSegments.getOrNull(1) == "add")
             }
             "new" -> {
-                val type = data.pathSegments.firstOrNull()?.toIntOrNull() ?: return
                 lifecycleScope.launch {
-                    vm.firstListOfType(type)?.let { target = NavTarget(it, true) }
+                    vm.firstListForShortcut()?.let { target = NavTarget(it, true) }
                 }
             }
         }

@@ -44,7 +44,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.automirrored.filled.Sort
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
@@ -89,6 +88,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
@@ -101,17 +101,14 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.semenenko.quicklist.R
-import com.semenenko.quicklist.data.Category
 import com.semenenko.quicklist.data.ItemEntity
 import com.semenenko.quicklist.data.REPEAT_NONE
-import com.semenenko.quicklist.data.TYPE_SHOPPING
 import com.semenenko.quicklist.util.SortMode
 import com.semenenko.quicklist.util.buildShareText
 import com.semenenko.quicklist.util.formatDue
 import com.semenenko.quicklist.util.sortItems
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import java.text.NumberFormat
 
 private enum class ListDialog { RENAME, DELETE, SORT, CLEAR, PASTE }
 
@@ -130,7 +127,6 @@ fun ListScreen(vm: AppViewModel, listId: Long, focusInput: Boolean, onBack: () -
     // Guard against stale data while switching between lists.
     val list = listState?.takeIf { it.id == listId }
     val items = remember(allItems, listId) { allItems.filter { it.listId == listId } }
-    val isShopping = list?.type == TYPE_SHOPPING
 
     var input by rememberSaveable { mutableStateOf("") }
     var editing by remember { mutableStateOf<ItemEntity?>(null) }
@@ -141,16 +137,9 @@ fun ListScreen(vm: AppViewModel, listId: Long, focusInput: Boolean, onBack: () -
     val clipboard = LocalClipboardManager.current
 
     val sortMode = SortMode.fromOrdinal(list?.sortMode ?: 2)
-    val grouped = list != null && list.type == TYPE_SHOPPING && list.groupByCategory
     val sorted = remember(items, sortMode) { sortItems(items, sortMode) }
     val active = remember(sorted) { sorted.filter { !it.done } }
     val completed = remember(items) { items.filter { it.done }.sortedByDescending { it.doneAt ?: 0L } }
-    val groups = remember(active, grouped) {
-        if (grouped) {
-            active.groupBy { Category.fromOrdinal(it.category) }
-                .toSortedMap(compareBy<Category> { if (it == Category.OTHER) 99 else it.ordinal })
-        } else emptyMap()
-    }
 
     val activeTitles = remember(items) { items.filter { !it.done }.map { it.title.lowercase() }.toSet() }
     val suggestions = remember(input, titles, activeTitles) {
@@ -163,10 +152,6 @@ fun ListScreen(vm: AppViewModel, listId: Long, focusInput: Boolean, onBack: () -
             }
             .take(10).toList()
     }
-
-    val currency = remember { NumberFormat.getCurrencyInstance() }
-    val totalPrice = items.sumOf { it.price ?: 0.0 }
-    val hasPrices = items.any { it.price != null }
 
     val deletedText = stringResource(R.string.item_deleted)
     val undoText = stringResource(R.string.undo)
@@ -218,16 +203,6 @@ fun ListScreen(vm: AppViewModel, listId: Long, focusInput: Boolean, onBack: () -
                                 Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.more))
                             }
                             DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                                if (isShopping) {
-                                    DropdownMenuItem(
-                                        text = { Text(stringResource(R.string.menu_group)) },
-                                        trailingIcon = { if (list.groupByCategory) Icon(Icons.Default.Check, null) },
-                                        onClick = {
-                                            menuOpen = false
-                                            vm.updateList(list.copy(groupByCategory = !list.groupByCategory))
-                                        }
-                                    )
-                                }
                                 DropdownMenuItem(
                                     text = { Text(stringResource(R.string.rename)) },
                                     onClick = { menuOpen = false; dialog = ListDialog.RENAME }
@@ -275,7 +250,7 @@ fun ListScreen(vm: AppViewModel, listId: Long, focusInput: Boolean, onBack: () -
             InputBar(
                 value = input,
                 onValueChange = { input = it },
-                hint = stringResource(if (isShopping) R.string.input_hint_shopping else R.string.input_hint_todo),
+                hint = stringResource(R.string.input_hint_item),
                 suggestions = suggestions,
                 focusRequester = focusRequester,
                 onSubmit = { submit() },
@@ -296,13 +271,6 @@ fun ListScreen(vm: AppViewModel, listId: Long, focusInput: Boolean, onBack: () -
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.weight(1f)
                     )
-                    if (isShopping && hasPrices) {
-                        Text(
-                            stringResource(R.string.total_label, currency.format(totalPrice)),
-                            style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                    }
                 }
                 LinearProgressIndicator(
                     progress = { completed.size.toFloat() / items.size },
@@ -334,27 +302,9 @@ fun ListScreen(vm: AppViewModel, listId: Long, focusInput: Boolean, onBack: () -
                     }
                 }
 
-                if (grouped) {
-                    for ((cat, catItems) in groups) {
-                        if (groups.size > 1 || cat != Category.OTHER) item(key = "h_${cat.name}") {
-                            Text(
-                                "${cat.emoji}  ${stringResource(cat.label)}",
-                                style = MaterialTheme.typography.labelLarge,
-                                color = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp)
-                            )
-                        }
-                        items(catItems, key = { it.id }) { item ->
-                            SwipeRow(Modifier.animateItem(), onDelete = { deleteItem(item) }) {
-                                ItemRow(item, currency, onToggle = { vm.toggle(item) }, onClick = { editing = item })
-                            }
-                        }
-                    }
-                } else {
-                    items(active, key = { it.id }) { item ->
-                        SwipeRow(Modifier.animateItem(), onDelete = { deleteItem(item) }) {
-                            ItemRow(item, currency, onToggle = { vm.toggle(item) }, onClick = { editing = item })
-                        }
+                items(active, key = { it.id }) { item ->
+                    SwipeRow(Modifier.animateItem(), onDelete = { deleteItem(item) }) {
+                        ItemRow(item, onToggle = { vm.toggle(item) }, onClick = { editing = item })
                     }
                 }
 
@@ -381,7 +331,7 @@ fun ListScreen(vm: AppViewModel, listId: Long, focusInput: Boolean, onBack: () -
                     if (showDone) {
                         items(completed, key = { it.id }) { item ->
                             SwipeRow(Modifier.animateItem(), onDelete = { deleteItem(item) }) {
-                                ItemRow(item, currency, onToggle = { vm.toggle(item) }, onClick = { editing = item })
+                                ItemRow(item, onToggle = { vm.toggle(item) }, onClick = { editing = item })
                             }
                         }
                     }
@@ -394,7 +344,6 @@ fun ListScreen(vm: AppViewModel, listId: Long, focusInput: Boolean, onBack: () -
     editing?.let { item ->
         ItemEditDialog(
             item = item,
-            isShopping = isShopping,
             onDismiss = { editing = null },
             onSave = { vm.updateItem(it); editing = null },
             onDelete = { editing = null; deleteItem(item) }
@@ -406,7 +355,6 @@ fun ListScreen(vm: AppViewModel, listId: Long, focusInput: Boolean, onBack: () -
             ListDialog.RENAME -> EditListDialog(
                 initialName = list.name,
                 initialIcon = list.icon,
-                type = list.type,
                 onConfirm = { name, icon ->
                     vm.updateList(list.copy(name = name.trim(), icon = icon))
                     dialog = null
@@ -432,7 +380,7 @@ fun ListScreen(vm: AppViewModel, listId: Long, focusInput: Boolean, onBack: () -
                 title = { Text(stringResource(R.string.sort_title)) },
                 text = {
                     Column {
-                        SortMode.forType(list.type).forEach { mode ->
+                        SortMode.entries.forEach { mode ->
                             Row(
                                 Modifier.fillMaxWidth()
                                     .selectable(
@@ -497,14 +445,20 @@ private fun SwipeRow(modifier: Modifier, onDelete: () -> Unit, content: @Composa
 }
 
 @Composable
-private fun ItemRow(item: ItemEntity, currency: NumberFormat, onToggle: () -> Unit, onClick: () -> Unit) {
+private fun ItemRow(item: ItemEntity, onToggle: () -> Unit, onClick: () -> Unit) {
     val ctx = LocalContext.current
     val subtle = MaterialTheme.colorScheme.onSurfaceVariant
+    val detail = listOf(item.note, item.quantity).filter { it.isNotBlank() }.joinToString(" · ")
     Row(
         Modifier.fillMaxWidth()
-            .background(MaterialTheme.colorScheme.surface)
+            .padding(horizontal = 12.dp, vertical = 3.dp)
+            .clip(RoundedCornerShape(20.dp))
+            .background(
+                if (item.done) MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.28f)
+                else MaterialTheme.colorScheme.surface
+            )
             .clickable(onClick = onClick)
-            .padding(end = 16.dp),
+            .padding(end = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Checkbox(checked = item.done, onCheckedChange = { onToggle() })
@@ -519,14 +473,10 @@ private fun ItemRow(item: ItemEntity, currency: NumberFormat, onToggle: () -> Un
                     color = if (item.done) subtle else MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.weight(1f, fill = false)
                 )
-                if (item.quantity.isNotBlank()) {
-                    Spacer(Modifier.width(8.dp))
-                    Text(item.quantity, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-                }
             }
-            if (item.note.isNotBlank()) {
+            if (detail.isNotBlank()) {
                 Text(
-                    item.note, style = MaterialTheme.typography.bodySmall, color = subtle,
+                    detail, style = MaterialTheme.typography.bodySmall, color = subtle,
                     maxLines = 1, overflow = TextOverflow.Ellipsis
                 )
             }
@@ -550,12 +500,6 @@ private fun ItemRow(item: ItemEntity, currency: NumberFormat, onToggle: () -> Un
                 Icons.Default.Flag, contentDescription = null,
                 tint = if (item.priority >= 2) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.tertiary,
                 modifier = Modifier.size(18.dp)
-            )
-        }
-        item.price?.let {
-            Text(
-                currency.format(it), style = MaterialTheme.typography.labelLarge,
-                modifier = Modifier.padding(start = 8.dp)
             )
         }
     }

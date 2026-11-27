@@ -43,20 +43,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.semenenko.quicklist.R
-import com.semenenko.quicklist.data.Category
 import com.semenenko.quicklist.data.ItemEntity
 import com.semenenko.quicklist.util.formatDue
-import com.semenenko.quicklist.util.formatPlain
 import java.util.Calendar
 
 @Composable
 fun ItemEditDialog(
     item: ItemEntity,
-    isShopping: Boolean,
     onDismiss: () -> Unit,
     onSave: (ItemEntity) -> Unit,
     onDelete: () -> Unit
@@ -64,9 +60,6 @@ fun ItemEditDialog(
     val ctx = LocalContext.current
     var title by remember { mutableStateOf(item.title) }
     var note by remember { mutableStateOf(item.note) }
-    var quantity by remember { mutableStateOf(item.quantity) }
-    var price by remember { mutableStateOf(item.price?.let { formatPlain(it) } ?: "") }
-    var category by remember { mutableIntStateOf(item.category) }
     var priority by remember { mutableIntStateOf(item.priority) }
     var dueAt by remember { mutableStateOf(item.dueAt) }
     var repeat by remember { mutableIntStateOf(item.repeat) }
@@ -106,8 +99,6 @@ fun ItemEditDialog(
         ).show()
     }
 
-    val categories = Category.entries
-    val categoryLabels = categories.map { "${it.emoji} ${stringResource(it.label)}" }
     val repeatLabels = listOf(
         stringResource(R.string.repeat_none), stringResource(R.string.repeat_daily),
         stringResource(R.string.repeat_weekly), stringResource(R.string.repeat_monthly)
@@ -130,36 +121,6 @@ fun ItemEditDialog(
                     modifier = Modifier.fillMaxWidth(),
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences)
                 )
-                if (isShopping) {
-                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        OutlinedTextField(
-                            value = quantity, onValueChange = { quantity = it },
-                            label = { Text(stringResource(R.string.field_quantity)) },
-                            trailingIcon = {
-                                VoiceFieldActions(text = quantity, onTextChange = { quantity = it })
-                            },
-                            singleLine = true, modifier = Modifier.fillMaxWidth()
-                        )
-                        OutlinedTextField(
-                            value = price, onValueChange = { price = it },
-                            label = { Text(stringResource(R.string.field_price)) },
-                            trailingIcon = {
-                                VoiceFieldActions(
-                                    text = price, onTextChange = { price = it },
-                                    showMic = false
-                                )
-                            },
-                            singleLine = true, modifier = Modifier.fillMaxWidth(),
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
-                        )
-                    }
-                    DropdownField(
-                        label = stringResource(R.string.field_category),
-                        valueText = categoryLabels[category.coerceIn(0, categories.size - 1)],
-                        options = categoryLabels,
-                        onSelect = { category = it }
-                    )
-                }
                 OutlinedTextField(
                     value = note, onValueChange = { note = it },
                     label = { Text(stringResource(R.string.field_note)) },
@@ -169,36 +130,34 @@ fun ItemEditDialog(
                     modifier = Modifier.fillMaxWidth(), maxLines = 3,
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences)
                 )
-                if (!isShopping) {
-                    Text(stringResource(R.string.field_priority), style = MaterialTheme.typography.labelLarge)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        priorityLabels.forEachIndexed { i, label ->
-                            FilterChip(selected = priority == i, onClick = { priority = i }, label = { Text(label) })
-                        }
+                Text(stringResource(R.string.field_priority), style = MaterialTheme.typography.labelLarge)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    priorityLabels.forEachIndexed { i, label ->
+                        FilterChip(selected = priority == i, onClick = { priority = i }, label = { Text(label) })
                     }
-                    Text(stringResource(R.string.field_due), style = MaterialTheme.typography.labelLarge)
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        OutlinedButton(onClick = { pickDateTime() }, modifier = Modifier.weight(1f)) {
-                            Icon(Icons.Default.Schedule, contentDescription = null)
-                            Text(
-                                dueAt?.let { formatDue(ctx, it) } ?: stringResource(R.string.set_due),
-                                modifier = Modifier.padding(start = 8.dp)
-                            )
-                        }
-                        if (dueAt != null) {
-                            IconButton(onClick = { dueAt = null; repeat = 0 }) {
-                                Icon(Icons.Default.Clear, contentDescription = stringResource(R.string.clear))
-                            }
-                        }
-                    }
-                    if (dueAt != null) {
-                        DropdownField(
-                            label = stringResource(R.string.field_repeat),
-                            valueText = repeatLabels[repeat.coerceIn(0, 3)],
-                            options = repeatLabels,
-                            onSelect = { repeat = it }
+                }
+                Text(stringResource(R.string.field_due), style = MaterialTheme.typography.labelLarge)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    OutlinedButton(onClick = { pickDateTime() }, modifier = Modifier.weight(1f)) {
+                        Icon(Icons.Default.Schedule, contentDescription = null)
+                        Text(
+                            dueAt?.let { formatDue(ctx, it) } ?: stringResource(R.string.set_due),
+                            modifier = Modifier.padding(start = 8.dp)
                         )
                     }
+                    if (dueAt != null) {
+                        IconButton(onClick = { dueAt = null; repeat = 0 }) {
+                            Icon(Icons.Default.Clear, contentDescription = stringResource(R.string.clear))
+                        }
+                    }
+                }
+                if (dueAt != null) {
+                    DropdownField(
+                        label = stringResource(R.string.field_repeat),
+                        valueText = repeatLabels[repeat.coerceIn(0, 3)],
+                        options = repeatLabels,
+                        onSelect = { repeat = it }
+                    )
                 }
             }
         },
@@ -210,9 +169,6 @@ fun ItemEditDialog(
                         item.copy(
                             title = title.trim(),
                             note = note.trim(),
-                            quantity = quantity.trim(),
-                            price = price.replace(',', '.').toDoubleOrNull(),
-                            category = category,
                             priority = priority,
                             dueAt = dueAt,
                             repeat = if (dueAt == null) 0 else repeat
